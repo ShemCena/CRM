@@ -1,0 +1,34 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1766624400000,
+      "tag": "0000_init_m1_foundation",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1766628000000,
+      "tag": "0001_crm_core_and_pipeline",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1766631600000,
+      "tag": "0002_crm_upgrades_and_modules",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1766635200000,
+      "tag": "0003_crm_upgrades",
+      "breakpoints": true
+    }
+  ]
+}
