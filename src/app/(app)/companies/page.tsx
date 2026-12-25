@@ -47,6 +47,10 @@ import {
   useCursorPagination,
 } from "@/components/data/pagination-bar";
 import { ResponsiveDataView } from "@/components/data/responsive-data-view";
+import {
+  FinancialSyncTab,
+  useFintechConnectionStatus,
+} from "@/components/fintech/financial-sync-tab";
 import { DetailDrawer, useDrawerParam } from "@/components/shell/detail-drawer";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -94,7 +98,8 @@ type CompanyDrawerTab =
   | "contacts"
   | "deals"
   | "activities"
-  | "custom_fields";
+  | "custom_fields"
+  | "financial_sync";
 
 const COMPANY_DRAWER_TABS: readonly {
   key: CompanyDrawerTab;
@@ -105,6 +110,7 @@ const COMPANY_DRAWER_TABS: readonly {
   { key: "deals", label: "Deals" },
   { key: "activities", label: "Activities" },
   { key: "custom_fields", label: "Custom Fields" },
+  { key: "financial_sync", label: "Financial Sync" },
 ];
 
 const INPUT_CLASS =
@@ -608,6 +614,9 @@ function CompanyDrawerEditor({
   canWrite,
   canDelete,
   canAssignOthers,
+  canViewFinancialSync,
+  canManageIntegration,
+  hasFintechConnection,
   customFieldDefs,
   onMutated,
   onArchived,
@@ -619,6 +628,9 @@ function CompanyDrawerEditor({
   canWrite: boolean;
   canDelete: boolean;
   canAssignOthers: boolean;
+  canViewFinancialSync: boolean;
+  canManageIntegration: boolean;
+  hasFintechConnection: boolean;
   customFieldDefs: CustomFieldDefinitionDto[];
   onMutated: () => void;
   onArchived?: () => void;
@@ -885,7 +897,11 @@ function CompanyDrawerEditor({
         aria-label="Company sections"
         className="flex gap-1 overflow-x-auto border-b border-border-subtle pb-px"
       >
-        {COMPANY_DRAWER_TABS.map((tab) => {
+        {COMPANY_DRAWER_TABS.filter((tab) =>
+          tab.key === "financial_sync"
+            ? canViewFinancialSync && hasFintechConnection
+            : true,
+        ).map((tab) => {
           const active = activeTab === tab.key;
           return (
             <button
@@ -1317,6 +1333,17 @@ function CompanyDrawerEditor({
         />
       ) : null}
 
+      {activeTab === "financial_sync" &&
+      canViewFinancialSync &&
+      hasFintechConnection ? (
+        <FinancialSyncTab
+          tenantId={tenantId}
+          companyId={company.id}
+          canRetry={canViewFinancialSync}
+          canManageIntegration={canManageIntegration}
+        />
+      ) : null}
+
       {activeTab === "custom_fields" ? (
         customFieldDefs.length === 0 ? (
           <div className="rounded-lg border border-dashed border-border-subtle p-6 text-center text-xs text-text-muted">
@@ -1442,7 +1469,22 @@ function CompaniesPageContent() {
   const searchParams = useSearchParams();
   const drawer = useDrawerParam("id");
   const ws = useActiveWorkspace();
-  const { tenantId, defaultCurrency, canWrite, canDelete, canAssignOthers } = ws;
+  const {
+    tenantId,
+    role,
+    defaultCurrency,
+    canWrite,
+    canDelete,
+    canAssignOthers,
+  } = ws;
+  const canViewFinancialSync =
+    role === "OWNER" || role === "ADMIN" || (role as string) === "FINANCE";
+  const canManageIntegration = role === "OWNER" || role === "ADMIN";
+  const fintechStatusQuery = useFintechConnectionStatus(
+    tenantId,
+    canViewFinancialSync,
+  );
+  const hasFintechConnection = Boolean(fintechStatusQuery.data?.configured);
 
   const [searchInput, setSearchInput] = useState("");
   const [debouncedQ, setDebouncedQ] = useState("");
@@ -1904,6 +1946,9 @@ function CompaniesPageContent() {
             canWrite={canWrite}
             canDelete={canDelete}
             canAssignOthers={canAssignOthers}
+            canViewFinancialSync={canViewFinancialSync}
+            canManageIntegration={canManageIntegration}
+            hasFintechConnection={hasFintechConnection}
             customFieldDefs={customFieldDefs}
             onMutated={invalidateAll}
             onArchived={() => {

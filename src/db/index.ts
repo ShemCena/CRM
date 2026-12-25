@@ -164,6 +164,14 @@ export function getDb(): Database {
   return globalForDb.__autoapplyLocalHandle.db;
 }
 
+export function getLocalSqliteClient(): DatabaseSync {
+  if (!globalForDb.__autoapplyLocalHandle) {
+    const env = getEnv();
+    globalForDb.__autoapplyLocalHandle = createLocalSqliteDb(env.DATABASE_URL);
+  }
+  return globalForDb.__autoapplyLocalHandle.client;
+}
+
 export function closeLocalDb(): void {
   if (globalForDb.__autoapplyLocalHandle) {
     globalForDb.__autoapplyLocalHandle.close();

@@ -42,6 +42,8 @@ const EXPECTED_STATIC_MATRIX: Record<
     "view:share",
     "quota:manage",
     "integration:manage",
+    "financial_sync:read",
+    "financial_sync:retry",
   ]),
   ADMIN: new Set([
     "workspace:read",
@@ -63,6 +65,8 @@ const EXPECTED_STATIC_MATRIX: Record<
     "view:share",
     "quota:manage",
     "integration:manage",
+    "financial_sync:read",
+    "financial_sync:retry",
   ]),
   MANAGER: new Set([
     "workspace:read",
@@ -87,6 +91,16 @@ const EXPECTED_STATIC_MATRIX: Record<
     "member:read",
     "crm:read",
     "custom_field:read",
+  ]),
+  FINANCE: new Set([
+    "workspace:read",
+    "team:read",
+    "member:read",
+    "audit:read",
+    "crm:read",
+    "custom_field:read",
+    "financial_sync:read",
+    "financial_sync:retry",
   ]),
   INTEGRATION: new Set([
     "workspace:read",
@@ -117,6 +131,7 @@ describe("RBAC permissions matrix", () => {
     expect(getCsvExportScope("REP", false)).toBe("DENY");
     expect(getCsvExportScope("REP", true)).toBe("OWN");
     expect(getCsvExportScope("VIEWER", true)).toBe("DENY");
+    expect(getCsvExportScope("FINANCE", true)).toBe("DENY");
     expect(getCsvExportScope("INTEGRATION", true)).toBe("DENY");
 
     expect(hasPermission("REP", "csv:export")).toBe(false);

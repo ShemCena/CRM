@@ -26,6 +26,8 @@ export const PERMISSIONS = [
   "view:share",
   "quota:manage",
   "integration:manage",
+  "financial_sync:read",
+  "financial_sync:retry",
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -61,6 +63,8 @@ export const ROLE_PERMISSIONS: Record<
     "view:share",
     "quota:manage",
     "integration:manage",
+    "financial_sync:read",
+    "financial_sync:retry",
   ]),
   ADMIN: new Set<Permission>([
     "workspace:read",
@@ -83,6 +87,8 @@ export const ROLE_PERMISSIONS: Record<
     "view:share",
     "quota:manage",
     "integration:manage",
+    "financial_sync:read",
+    "financial_sync:retry",
   ]),
   MANAGER: new Set<Permission>([
     "workspace:read",
@@ -108,6 +114,16 @@ export const ROLE_PERMISSIONS: Record<
     "member:read",
     "crm:read",
     "custom_field:read",
+  ]),
+  FINANCE: new Set<Permission>([
+    "workspace:read",
+    "team:read",
+    "member:read",
+    "audit:read",
+    "crm:read",
+    "custom_field:read",
+    "financial_sync:read",
+    "financial_sync:retry",
   ]),
   INTEGRATION: new Set<Permission>([
     "workspace:read",
@@ -135,6 +151,7 @@ export function getCsvExportScope(
     case "REP":
       return repCsvExportEnabled ? "OWN" : "DENY";
     case "VIEWER":
+    case "FINANCE":
     case "INTEGRATION":
       return "DENY";
   }
@@ -156,6 +173,7 @@ export function getTeamReadScope(role: WorkspaceRole): TeamScope {
     case "OWNER":
     case "ADMIN":
     case "VIEWER":
+    case "FINANCE":
       return "ALL";
     case "MANAGER":
     case "REP":
@@ -214,6 +232,7 @@ export function getRecordScope(role: WorkspaceRole): RecordScope {
     case "OWNER":
     case "ADMIN":
     case "VIEWER":
+    case "FINANCE":
       return "ALL";
     case "MANAGER":
     case "INTEGRATION":

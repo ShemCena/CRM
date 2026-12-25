@@ -538,7 +538,7 @@ body {
 }
 
 .aa-card-interactive {
-  transition-property: transform, border-color, box-shadow;
+  transition-property: transform, border-color, opacity;
   transition-duration: var(--dur-press);
   transition-timing-function: var(--ease-expo-out);
 }
@@ -546,7 +546,6 @@ body {
 .aa-card-interactive:hover {
   transform: translateY(-1px);
   border-color: var(--border-strong);
-  box-shadow: 0 6px 16px -10px var(--overlay-backdrop);
 }
 
 .aa-kpi-stagger {

@@ -4,6 +4,7 @@ export const workspaceRoleValues = [
   "MANAGER",
   "REP",
   "VIEWER",
+  "FINANCE",
   "INTEGRATION",
 ] as const;
 export type WorkspaceRole = (typeof workspaceRoleValues)[number];
@@ -81,6 +82,12 @@ export const auditActionValues = [
   "webhook.created",
   "webhook.updated",
   "webhook.deleted",
+  "webhook_secret.rotated",
+  "financial_sync.retried",
+  "financial_sync.failed",
+  "fintech_event.applied",
+  "fintech_event.ignored_stale",
+  "fintech_event.rejected",
 ] as const;
 export type AuditAction = (typeof auditActionValues)[number];
 
