@@ -17,7 +17,7 @@ export const DialogOverlay = forwardRef<
   <DialogPrimitive.Overlay
     ref={ref}
     className={cn(
-      "aa-overlay fixed inset-0 z-50 bg-overlay-backdrop backdrop-blur-[1px]",
+      "aa-overlay fixed inset-0 z-50 bg-overlay-backdrop",
       className,
     )}
     {...props}

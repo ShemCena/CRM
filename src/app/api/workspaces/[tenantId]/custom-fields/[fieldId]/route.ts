@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { CORRELATION_ID_HEADER, getCorrelationId } from "@/lib/correlation";
+import { assertValidMutationRequest } from "@/lib/csrf";
 import { badRequest, handleRouteError } from "@/lib/errors";
 import { extractRequestAuditMeta } from "@/modules/audit/service";
 import {
@@ -18,6 +19,7 @@ export async function PATCH(
 ): Promise<NextResponse> {
   const correlationId = getCorrelationId(req);
   try {
+    assertValidMutationRequest(req);
     const { tenantId, fieldId } = await ctx.params;
     const actor = await requireTenantAccess(req, tenantId);
     requirePermission(actor, "custom_field:manage");
@@ -57,6 +59,7 @@ export async function DELETE(
 ): Promise<NextResponse> {
   const correlationId = getCorrelationId(req);
   try {
+    assertValidMutationRequest(req, { requireJsonContentType: false });
     const { tenantId, fieldId } = await ctx.params;
     const actor = await requireTenantAccess(req, tenantId);
     requirePermission(actor, "custom_field:manage");

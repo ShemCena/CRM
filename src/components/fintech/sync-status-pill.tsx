@@ -18,6 +18,22 @@ export type FintechSyncState =
   | "Failed"
   | "Disconnected";
 
+const STATE_LOOKUP: Record<string, FintechSyncState> = {
+  connected: "Connected",
+  syncing: "Syncing",
+  synced: "Synced",
+  delayed: "Delayed",
+  failed: "Failed",
+  disconnected: "Disconnected",
+};
+
+export function normalizeSyncState(
+  raw: string | null | undefined,
+): FintechSyncState {
+  if (!raw) return "Disconnected";
+  return STATE_LOOKUP[raw.trim().toLowerCase()] ?? "Disconnected";
+}
+
 const STATE_CONFIG: Record<
   FintechSyncState,
   {
@@ -54,7 +70,7 @@ const STATE_CONFIG: Record<
 };
 
 export interface SyncStatusPillProps {
-  state: FintechSyncState;
+  state: FintechSyncState | string;
   detail?: string;
   onClick?: () => void;
   className?: string;
@@ -66,10 +82,11 @@ export function SyncStatusPill({
   onClick,
   className,
 }: SyncStatusPillProps) {
-  const cfg = STATE_CONFIG[state];
+  const normalized = normalizeSyncState(state);
+  const cfg = STATE_CONFIG[normalized];
   const Icon = cfg.icon;
   const interactive =
-    Boolean(onClick) && (state === "Failed" || state === "Delayed");
+    Boolean(onClick) && (normalized === "Failed" || normalized === "Delayed");
 
   const content = (
     <>
@@ -80,7 +97,7 @@ export function SyncStatusPill({
         )}
         aria-hidden="true"
       />
-      <span>{state}</span>
+      <span>{normalized}</span>
       {detail ? (
         <span className="text-[10px] opacity-80 tabular-nums">· {detail}</span>
       ) : null}
@@ -101,7 +118,7 @@ export function SyncStatusPill({
         type="button"
         onClick={onClick}
         className={baseClass}
-        data-testid={`sync-status-pill-${state.toLowerCase()}`}
+        data-testid={`sync-status-pill-${normalized.toLowerCase()}`}
       >
         {content}
       </button>
@@ -111,7 +128,7 @@ export function SyncStatusPill({
   return (
     <span
       className={baseClass}
-      data-testid={`sync-status-pill-${state.toLowerCase()}`}
+      data-testid={`sync-status-pill-${normalized.toLowerCase()}`}
     >
       {content}
     </span>

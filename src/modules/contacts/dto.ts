@@ -81,7 +81,7 @@ export const updateContactSchema = z
 
 export const listContactsQuerySchema = z.strictObject({
   cursor: z.string().trim().min(1).max(256).optional(),
-  limit: z.coerce.number().int().min(1).max(100).default(25),
+  limit: z.coerce.number().int().min(1).max(250).default(25),
   q: z.string().trim().max(120).optional(),
   email: contactEmailSchema.optional(),
   companyId: z.uuid().optional(),

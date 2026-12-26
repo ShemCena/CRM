@@ -24,6 +24,8 @@ export type AuditQueryInput = z.infer<typeof auditQuerySchema>;
 export interface AuditLogDto {
   id: string;
   actorUserId: string | null;
+  actorName: string | null;
+  actorEmail: string | null;
   actorRole: WorkspaceRole | null;
   actorTeamId: string | null;
   action: AuditAction;
@@ -39,10 +41,17 @@ export interface AuditPageDto {
   nextCursor: string | null;
 }
 
-export function toAuditLogDto(row: AuditLogRow): AuditLogDto {
+export type AuditLogWithActorRow = AuditLogRow & {
+  actorName?: string | null;
+  actorEmail?: string | null;
+};
+
+export function toAuditLogDto(row: AuditLogWithActorRow): AuditLogDto {
   return {
     id: row.id,
     actorUserId: row.actorUserId,
+    actorName: row.actorName ?? null,
+    actorEmail: row.actorEmail ?? null,
     actorRole: row.actorRole,
     actorTeamId: row.actorTeamId,
     action: row.action,

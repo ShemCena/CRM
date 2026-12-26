@@ -137,4 +137,23 @@ describe("env validation", () => {
     expect(combined).toContain("DATABASE_URL");
     expect(combined).toContain("placeholder");
   });
+
+  it("accepts optional WEBHOOK_SIGNING_KEK when valid 32-byte hex or base64 and rejects invalid values", () => {
+    expect(safeParseEnv({ ...VALID_BASE }).ok).toBe(true);
+    expect(safeParseEnv({ ...VALID_BASE, WEBHOOK_SIGNING_KEK: "" }).ok).toBe(true);
+    expect(
+      safeParseEnv({
+        ...VALID_BASE,
+        WEBHOOK_SIGNING_KEK: "49633cdbcce317d89d2d628205975aafb111464bc06e06309c6320dbff8c608e",
+      }).ok,
+    ).toBe(true);
+    const b64Key = Buffer.alloc(32, 0x42).toString("base64");
+    expect(safeParseEnv({ ...VALID_BASE, WEBHOOK_SIGNING_KEK: b64Key }).ok).toBe(true);
+
+    const invalid = safeParseEnv({ ...VALID_BASE, WEBHOOK_SIGNING_KEK: "too-short" });
+    expect(invalid.ok).toBe(false);
+    if (!invalid.ok) {
+      expect(invalid.issues.some((i) => i.path === "WEBHOOK_SIGNING_KEK")).toBe(true);
+    }
+  });
 });

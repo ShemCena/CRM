@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getLocalSqliteClient } from "@/db";
 import { getCorrelationId } from "@/lib/correlation";
+import { getEnv } from "@/lib/env";
 import { AppError, handleRouteError } from "@/lib/errors";
 import { createStaticKeyProvider, openSecret } from "@/lib/secret-box";
 import {
@@ -46,13 +47,20 @@ export async function POST(req: NextRequest) {
       throw new AppError("NOT_FOUND", "Active webhook endpoint not found.", 404);
     }
 
-    const kek = process.env.WEBHOOK_SIGNING_KEK?.trim();
+    const kek = getEnv().WEBHOOK_SIGNING_KEK?.trim();
     if (!kek) {
       throw new AppError("INTERNAL_ERROR", "Webhook decryption key not configured.", 500);
     }
-    const keyProvider = createStaticKeyProvider({
+    const keysByVersion: Record<number, string> = {
       [endpoint.signing_secret_key_version]: kek,
-    });
+    };
+    if (
+      endpoint.previous_secret_key_version !== null &&
+      endpoint.previous_secret_key_version !== undefined
+    ) {
+      keysByVersion[endpoint.previous_secret_key_version] = kek;
+    }
+    const keyProvider = createStaticKeyProvider(keysByVersion);
     const currentSecret = await openSecret(
       endpoint.signing_secret_ciphertext,
       {

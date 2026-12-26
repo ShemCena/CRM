@@ -35,9 +35,10 @@ export function formatDashboardMoney(cents: number, currency: string): string {
 interface DeltaPillProps {
   value: number | null;
   unit: "%" | "pts";
+  prefixLabel?: string;
 }
 
-function DeltaPill({ value, unit }: DeltaPillProps) {
+function DeltaPill({ value, unit, prefixLabel }: DeltaPillProps) {
   if (value === null) {
     return (
       <span className="inline-flex items-center rounded-md border border-border-subtle bg-muted px-1.5 py-0.5 text-[11px] font-medium leading-none text-text-muted tabular-nums whitespace-nowrap">
@@ -51,8 +52,8 @@ function DeltaPill({ value, unit }: DeltaPillProps) {
   const prefix = isPositive ? "+" : "";
   const formatted =
     unit === "%"
-      ? `${prefix}${value.toFixed(1)}%`
-      : `${prefix}${value.toFixed(1)} pts`;
+      ? `${prefixLabel ? `${prefixLabel} ` : ""}${prefix}${value.toFixed(1)}%`
+      : `${prefixLabel ? `${prefixLabel} ` : ""}${prefix}${value.toFixed(1)} pts`;
 
   return (
     <span
@@ -221,7 +222,13 @@ export function KpiStrip({
       formula: `Sum of (open deal value × stage probability %) across active pipeline stages in ${currency}.`,
       sparkline: kpis.sparklines.weightedForecast,
       tone: "accent",
-      badge: <DeltaPill value={kpis.deltas.wonRevenuePct} unit="%" />,
+      badge: (
+        <DeltaPill
+          value={kpis.deltas.wonRevenuePct}
+          unit="%"
+          prefixLabel="Won"
+        />
+      ),
     },
     {
       id: "win-rate",

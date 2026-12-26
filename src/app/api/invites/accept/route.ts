@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { CORRELATION_ID_HEADER, getCorrelationId } from "@/lib/correlation";
+import { assertValidMutationRequest } from "@/lib/csrf";
 import { sha256Hex } from "@/lib/crypto";
 import { badRequest, handleRouteError } from "@/lib/errors";
 import { extractRequestAuditMeta } from "@/modules/audit/service";
@@ -83,6 +84,7 @@ function rateLimitedResponse(
 export async function POST(req: NextRequest): Promise<NextResponse> {
   const correlationId = getCorrelationId(req);
   try {
+    assertValidMutationRequest(req);
     const auditMeta = extractRequestAuditMeta(req);
     const ipKey = `ip:${sha256Hex(auditMeta.ip ?? "unknown")}`;
     const ipLimit = consumeRateLimit(ipKey, IP_MAX_ATTEMPTS);

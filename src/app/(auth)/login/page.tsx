@@ -40,6 +40,7 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [showForgotHelp, setShowForgotHelp] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -204,12 +205,21 @@ export default function LoginPage() {
             </div>
 
             <div className="space-y-1.5">
-              <label
-                htmlFor="login-password"
-                className="block text-xs font-medium text-text-primary"
-              >
-                Password
-              </label>
+              <div className="flex items-center justify-between gap-2">
+                <label
+                  htmlFor="login-password"
+                  className="block text-xs font-medium text-text-primary"
+                >
+                  Password
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setShowForgotHelp((prev) => !prev)}
+                  className="cursor-pointer rounded-sm text-xs font-medium text-accent-text hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+                >
+                  Forgot password?
+                </button>
+              </div>
               <div className="relative">
                 <input
                   id="login-password"
@@ -236,6 +246,15 @@ export default function LoginPage() {
                   )}
                 </button>
               </div>
+              {showForgotHelp ? (
+                <p
+                  role="status"
+                  className="rounded-md border border-border-subtle bg-muted px-3 py-2 text-xs leading-relaxed text-text-secondary"
+                >
+                  Password resets are managed by your workspace administrator.
+                  Please contact your admin to issue a reset or re-invite link.
+                </p>
+              ) : null}
             </div>
 
             <Button

@@ -13,17 +13,25 @@ import {
 import type { FintechSyncState } from "./sync-status-pill";
 
 export interface SyncFailureInfo {
-  eventId: string;
-  idempotencyKey: string;
-  eventType: string;
-  aggregateVersion: number;
-  correlationId: string;
-  errorCode: string;
-  attempts: number;
-  maxAttempts: number;
-  lastAttemptAt: string | null;
-  nextRetryAt: string | null;
-  state: Extract<FintechSyncState, "Failed" | "Delayed">;
+  deliveryId?: string | null;
+  eventId?: string | null;
+  idempotencyKey?: string | null;
+  eventType?: string | null;
+  aggregateVersion?: number | null;
+  correlationId?: string | null;
+  errorCode?: string | null;
+  reason?: string | null;
+  suggestedAction?: string | null;
+  retryable?: boolean;
+  attempts?: number;
+  attemptCount?: number;
+  maxAttempts?: number;
+  lastAttemptAt?: string | null;
+  failedAt?: string | null;
+  nextRetryAt?: string | null;
+  lastSuccessfulSyncAt?: string | null;
+  endpointId?: string | null;
+  state?: Extract<FintechSyncState, "Failed" | "Delayed"> | string;
 }
 
 export interface FailureRecoveryDialogProps {
@@ -49,9 +57,19 @@ export function FailureRecoveryDialog({
 }: FailureRecoveryDialogProps) {
   const [copiedKey, setCopiedKey] = useState(false);
 
+  const displayState = failure.state ?? "Failed";
+  const displayAttempts = failure.attemptCount ?? failure.attempts ?? 0;
+  const displayMaxAttempts = failure.maxAttempts ?? 0;
+  const displayLastAttempt = failure.failedAt ?? failure.lastAttemptAt ?? null;
+  const displayCorrelationId = failure.correlationId ?? "";
+  const displayIdempotencyKey = failure.idempotencyKey ?? "";
+  const canSubmitRetry =
+    canRetry && failure.retryable !== false && Boolean(failure.deliveryId);
+
   const handleCopyCorrelation = async () => {
+    if (!displayCorrelationId) return;
     try {
-      await navigator.clipboard.writeText(failure.correlationId);
+      await navigator.clipboard.writeText(displayCorrelationId);
       setCopiedKey(true);
       setTimeout(() => setCopiedKey(false), 1600);
     } catch {
@@ -66,7 +84,7 @@ export function FailureRecoveryDialog({
           <div className="flex items-center gap-2 text-danger-text">
             <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
             <DialogTitle className="text-sm font-semibold text-text-primary">
-              Financial Sync {failure.state}
+              Financial Sync {displayState}
             </DialogTitle>
           </div>
           <DialogDescription className="text-xs text-text-secondary">
@@ -82,56 +100,97 @@ export function FailureRecoveryDialog({
           <div className="flex items-center justify-between gap-2">
             <span className="text-text-secondary">Event</span>
             <span className="font-mono text-text-primary">
-              {failure.eventType} · v{failure.aggregateVersion}
+              {failure.eventType ?? "webhook.delivery"}
+              {typeof failure.aggregateVersion === "number"
+                ? ` · v${failure.aggregateVersion}`
+                : ""}
             </span>
           </div>
           <div className="flex items-center justify-between gap-2">
             <span className="text-text-secondary">Error Code</span>
             <span className="rounded bg-danger-bg px-1.5 py-0.5 font-mono text-[11px] font-medium text-danger-text">
-              {failure.errorCode}
+              {failure.errorCode ?? "SYNC_ERROR"}
             </span>
           </div>
+          {failure.reason ? (
+            <div className="space-y-0.5">
+              <span className="block text-[11px] text-text-secondary">
+                Reason
+              </span>
+              <p className="text-text-primary">{failure.reason}</p>
+            </div>
+          ) : null}
+          {failure.suggestedAction ? (
+            <div className="space-y-0.5 rounded-md border border-border-subtle bg-canvas px-2.5 py-1.5">
+              <span className="block text-[10px] font-semibold uppercase tracking-wide text-text-muted">
+                Suggested Action
+              </span>
+              <p className="text-text-primary">{failure.suggestedAction}</p>
+            </div>
+          ) : null}
           <div className="flex items-center justify-between gap-2">
             <span className="text-text-secondary">Attempts</span>
             <span className="font-mono text-text-primary tabular-nums">
-              {failure.attempts} / {failure.maxAttempts}
+              {displayMaxAttempts > 0
+                ? `${displayAttempts} / ${displayMaxAttempts}`
+                : String(displayAttempts)}
             </span>
           </div>
-          <div className="space-y-1 border-t border-border-subtle pt-2">
-            <span className="block text-[11px] text-text-secondary">
-              Idempotency-Key (preserved on retry)
-            </span>
-            <code className="block truncate rounded border border-border-subtle bg-canvas px-2 py-1 font-mono text-[11px] text-text-primary">
-              {failure.idempotencyKey}
-            </code>
-          </div>
-          <div className="space-y-1">
-            <span className="block text-[11px] text-text-secondary">
-              Correlation ID
-            </span>
-            <div className="flex items-center gap-1.5">
-              <code className="min-w-0 flex-1 truncate rounded border border-border-subtle bg-canvas px-2 py-1 font-mono text-[11px] text-text-primary">
-                {failure.correlationId}
-              </code>
-              <button
-                type="button"
-                onClick={handleCopyCorrelation}
-                aria-label="Copy correlation ID"
-                className="aa-press inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md border border-border-subtle bg-surface text-text-secondary hover:text-text-primary"
-              >
-                {copiedKey ? (
-                  <Check className="h-3.5 w-3.5 text-success-text" />
-                ) : (
-                  <Copy className="h-3.5 w-3.5" />
-                )}
-              </button>
+          {failure.endpointId ? (
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-text-secondary">Endpoint</span>
+              <span className="font-mono text-[11px] text-text-primary">
+                {failure.endpointId}
+              </span>
             </div>
-          </div>
-          {failure.lastAttemptAt ? (
+          ) : null}
+          {displayIdempotencyKey ? (
+            <div className="space-y-1 border-t border-border-subtle pt-2">
+              <span className="block text-[11px] text-text-secondary">
+                Idempotency-Key (preserved on retry)
+              </span>
+              <code className="block truncate rounded border border-border-subtle bg-canvas px-2 py-1 font-mono text-[11px] text-text-primary">
+                {displayIdempotencyKey}
+              </code>
+            </div>
+          ) : null}
+          {displayCorrelationId ? (
+            <div className="space-y-1">
+              <span className="block text-[11px] text-text-secondary">
+                Correlation ID
+              </span>
+              <div className="flex items-center gap-1.5">
+                <code className="min-w-0 flex-1 truncate rounded border border-border-subtle bg-canvas px-2 py-1 font-mono text-[11px] text-text-primary">
+                  {displayCorrelationId}
+                </code>
+                <button
+                  type="button"
+                  onClick={handleCopyCorrelation}
+                  aria-label="Copy correlation ID"
+                  className="aa-press inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md border border-border-subtle bg-surface text-text-secondary hover:text-text-primary"
+                >
+                  {copiedKey ? (
+                    <Check className="h-3.5 w-3.5 text-success-text" />
+                  ) : (
+                    <Copy className="h-3.5 w-3.5" />
+                  )}
+                </button>
+              </div>
+            </div>
+          ) : null}
+          {displayLastAttempt ? (
             <div className="flex items-center justify-between gap-2">
               <span className="text-text-secondary">Last Attempt</span>
               <span className="text-text-muted tabular-nums">
-                {new Date(failure.lastAttemptAt).toLocaleString()}
+                {new Date(displayLastAttempt).toLocaleString()}
+              </span>
+            </div>
+          ) : null}
+          {failure.lastSuccessfulSyncAt ? (
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-text-secondary">Last Successful Sync</span>
+              <span className="text-text-muted tabular-nums">
+                {new Date(failure.lastSuccessfulSyncAt).toLocaleString()}
               </span>
             </div>
           ) : null}
@@ -144,6 +203,13 @@ export function FailureRecoveryDialog({
             </div>
           ) : null}
         </div>
+
+        {!failure.deliveryId && canRetry ? (
+          <p role="status" className="text-xs text-warning-text">
+            Manual retry is unavailable because no delivery ID is attached to
+            this event.
+          </p>
+        ) : null}
 
         {retryError ? (
           <p role="alert" className="text-xs text-danger-text">
@@ -171,7 +237,7 @@ export function FailureRecoveryDialog({
             >
               Close
             </Button>
-            {canRetry ? (
+            {canSubmitRetry ? (
               <Button
                 type="button"
                 size="sm"

@@ -12,7 +12,13 @@ import {
 import type { ThemePreference } from "@/db/schema/enums";
 
 const STORAGE_KEY = "autoapply-theme";
+const THEME_COOKIE = "autoapply-theme";
 const THEME_EVENT = "autoapply-theme-change";
+
+function writeThemeCookie(value: ThemePreference) {
+  if (typeof document === "undefined") return;
+  document.cookie = `${THEME_COOKIE}=${encodeURIComponent(value)}; path=/; max-age=31536000; samesite=lax`;
+}
 
 export type ResolvedTheme = "light" | "dark";
 
@@ -101,6 +107,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     } catch {
       // Ignore storage quota or private browsing restrictions.
     }
+    writeThemeCookie(next);
     document.documentElement.classList.toggle(
       "dark",
       next === "dark" || (next === "system" && readSystemDark()),

@@ -519,18 +519,79 @@ export function applyFintechEventOnSqlite(
   }
 }
 
+export interface SyncFailureAttentionItem {
+  id: string;
+  type: "financial_sync_failed";
+  errorCode: string;
+  eventId: string;
+  eventType: string;
+  aggregateId: string;
+  aggregateVersion: number;
+  correlationId: string;
+  receivedAt: number;
+}
+
+export interface SyncFailureDto {
+  eventId: string;
+  idempotencyKey: string;
+  eventType: string;
+  aggregateVersion: number;
+  correlationId: string;
+  errorCode: string;
+  attempts: number;
+  maxAttempts: number;
+  lastAttemptAt: string | null;
+  nextRetryAt: string | null;
+  state: "Failed" | "Delayed";
+  deliveryId?: string | null;
+  lastSuccessfulSyncAt: string | null;
+  reason: string;
+  suggestedAction: string;
+  retryable: boolean;
+  failedAt: string;
+  attemptCount: number;
+  endpointId: string | null;
+}
+
+function describeSyncFailure(errorCode: string): {
+  reason: string;
+  suggestedAction: string;
+  retryable: boolean;
+} {
+  switch (errorCode) {
+    case "EXTERNAL_REBIND_CONFLICT":
+      return {
+        reason: "This company is already linked to a different Fintech account.",
+        suggestedAction: "Verify the account mapping before retrying or contact support.",
+        retryable: false,
+      };
+    case "SIGNATURE_INVALID":
+      return {
+        reason: "Webhook HMAC signature verification failed.",
+        suggestedAction: "Check and rotate the webhook signing secret in Settings.",
+        retryable: false,
+      };
+    default:
+      return {
+        reason: "Incoming Fintech sync event could not be applied.",
+        suggestedAction: "Retry the delivery preserving its idempotency key or inspect the correlation ID.",
+        retryable: true,
+      };
+  }
+}
+
 export function listFinancialSyncAttentionItems(
   client: DatabaseSync,
   tenantId: string,
   role: string,
-): Array<{ id: string; type: "financial_sync_failed"; errorCode: string; eventId: string; correlationId: string; receivedAt: number }> {
+): SyncFailureAttentionItem[] {
   // Strictly visible to OWNER | ADMIN | FINANCE only (FD-005).
   if (role !== "OWNER" && role !== "ADMIN" && role !== "FINANCE") {
     return [];
   }
   const rows = client
     .prepare(
-      `SELECT "id", "event_id", "error_code", "correlation_id", "received_at"
+      `SELECT "id", "event_id", "event_type", "aggregate_id", "aggregate_version", "error_code", "correlation_id", "received_at"
        FROM "inbox_events"
        WHERE "tenant_id" = ? AND "status" = 'failed_quarantined'
        ORDER BY "received_at" DESC
@@ -539,6 +600,9 @@ export function listFinancialSyncAttentionItems(
     .all(tenantId) as Array<{
     id: string;
     event_id: string;
+    event_type: string;
+    aggregate_id: string;
+    aggregate_version: number;
     error_code: string | null;
     correlation_id: string;
     received_at: number;
@@ -548,15 +612,59 @@ export function listFinancialSyncAttentionItems(
     type: "financial_sync_failed" as const,
     errorCode: r.error_code ?? "SYNC_FAILED",
     eventId: r.event_id,
+    eventType: r.event_type,
+    aggregateId: r.aggregate_id,
+    aggregateVersion: r.aggregate_version,
     correlationId: r.correlation_id,
     receivedAt: r.received_at,
   }));
 }
 
+export function buildSyncFailureDto(
+  item: SyncFailureAttentionItem,
+  lastSuccessfulSyncAt: string | null,
+  endpointId: string | null,
+): SyncFailureDto {
+  const details = describeSyncFailure(item.errorCode);
+  const failedAt = new Date(item.receivedAt).toISOString();
+  return {
+    eventId: item.eventId,
+    idempotencyKey: item.eventId,
+    eventType: item.eventType,
+    aggregateVersion: item.aggregateVersion,
+    correlationId: item.correlationId,
+    errorCode: item.errorCode,
+    attempts: 1,
+    maxAttempts: 5,
+    lastAttemptAt: failedAt,
+    nextRetryAt: null,
+    state: "Failed",
+    deliveryId: null,
+    lastSuccessfulSyncAt,
+    reason: details.reason,
+    suggestedAction: details.suggestedAction,
+    retryable: details.retryable,
+    failedAt,
+    attemptCount: 1,
+    endpointId,
+  };
+}
+
 export function listExternalAccountSummaries(
   client: DatabaseSync,
   tenantId: string,
+  companyId?: string,
 ) {
+  if (companyId) {
+    return client
+      .prepare(
+        `SELECT * FROM "external_account_summaries"
+         WHERE "tenant_id" = ? AND "company_id" = ?
+         ORDER BY "updated_at" DESC
+         LIMIT 100`,
+      )
+      .all(tenantId, companyId) as Array<Record<string, unknown>>;
+  }
   return client
     .prepare(
       `SELECT * FROM "external_account_summaries"

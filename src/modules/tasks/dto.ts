@@ -72,6 +72,7 @@ export const updateTaskSchema = z
     priority: z.enum(taskPriorityValues).optional(),
     dueAt: z.iso.datetime({ offset: true }).nullable().optional(),
     snoozedUntil: z.iso.datetime({ offset: true }).nullable().optional(),
+    unsnooze: z.boolean().optional(),
     companyId: uuidSchema.nullable().optional(),
     contactId: uuidSchema.nullable().optional(),
     leadId: uuidSchema.nullable().optional(),
@@ -88,7 +89,11 @@ export type UpdateTaskInput = z.infer<typeof updateTaskSchema>;
 export const listTasksQuerySchema = z.strictObject({
   cursor: z.string().min(1).max(256).optional(),
   limit: z.coerce.number().int().min(1).max(100).default(25),
-  status: z.enum(taskStatusValues).optional(),
+  status: z.enum([...taskStatusValues, "snoozed"] as const).optional(),
+  includeSnoozed: z
+    .preprocess(parseOptionalBoolean, z.boolean())
+    .optional()
+    .default(false),
   overdueOnly: z.preprocess(parseOptionalBoolean, z.boolean()).default(false),
   priority: z.enum(taskPriorityValues).optional(),
   assigneeUserId: z.string().trim().min(1).max(128).optional(),

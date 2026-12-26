@@ -169,7 +169,9 @@ async function resolveTaskAssignment(
 
 export async function listTasksForActor(
   actor: TenantActor,
-  query: ListTasksQueryInput,
+  query: Omit<ListTasksQueryInput, "includeSnoozed"> & {
+    includeSnoozed?: boolean;
+  },
   db: Database = getDb(),
 ): Promise<TaskPageDto> {
   if (query.overdueOnly && query.status && query.status !== "open") {
@@ -203,6 +205,7 @@ export async function listTasksForActor(
     limit: query.limit,
     cursor,
     status: query.status,
+    includeSnoozed: query.includeSnoozed,
     overdueOnly: query.overdueOnly,
     now,
     priority: query.priority,
@@ -430,7 +433,12 @@ export async function updateTaskForActor(
           changedFields.push("dueAt");
         }
       }
-      if (input.snoozedUntil !== undefined) {
+      if (input.unsnooze === true) {
+        if (existing.snoozedUntil !== null) {
+          patch.snoozedUntil = null;
+          changedFields.push("snoozedUntil");
+        }
+      } else if (input.snoozedUntil !== undefined) {
         const nextSnoozedUntil = input.snoozedUntil
           ? new Date(input.snoozedUntil)
           : null;

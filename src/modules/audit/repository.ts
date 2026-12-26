@@ -2,10 +2,16 @@ import { and, desc, eq, gte, lt, lte, or, type SQL } from "drizzle-orm";
 import type { Database } from "@/db";
 import {
   auditLogs,
+  user,
   type AuditAction,
   type AuditLogRow,
   type WorkspaceRole,
 } from "@/db/schema";
+
+export interface AuditLogWithActorRow extends AuditLogRow {
+  actorName: string | null;
+  actorEmail: string | null;
+}
 
 export type DbTransaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 export type DbExecutor = Database | DbTransaction;
@@ -70,7 +76,7 @@ export async function insertAuditLog(
 export async function listAuditLogs(
   executor: DbExecutor,
   params: ListAuditLogsParams,
-): Promise<AuditLogRow[]> {
+): Promise<AuditLogWithActorRow[]> {
   const conditions: SQL[] = [eq(auditLogs.tenantId, params.tenantId)];
 
   if (params.action) {
@@ -105,8 +111,25 @@ export async function listAuditLogs(
   }
 
   return executor
-    .select()
+    .select({
+      id: auditLogs.id,
+      tenantId: auditLogs.tenantId,
+      actorUserId: auditLogs.actorUserId,
+      actorRole: auditLogs.actorRole,
+      actorTeamId: auditLogs.actorTeamId,
+      action: auditLogs.action,
+      entityType: auditLogs.entityType,
+      entityId: auditLogs.entityId,
+      diffSummary: auditLogs.diffSummary,
+      correlationId: auditLogs.correlationId,
+      ipHash: auditLogs.ipHash,
+      userAgent: auditLogs.userAgent,
+      createdAt: auditLogs.createdAt,
+      actorName: user.name,
+      actorEmail: user.email,
+    })
     .from(auditLogs)
+    .leftJoin(user, eq(auditLogs.actorUserId, user.id))
     .where(and(...conditions))
     .orderBy(desc(auditLogs.createdAt), desc(auditLogs.id))
     .limit(params.limit + 1);

@@ -97,9 +97,10 @@ export function CommandPalette({
     queryKey: ["command-search", activeWorkspaceId, debouncedQuery],
     enabled: searchEnabled,
     staleTime: 10_000,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const res = await fetch(
         `/api/workspaces/${activeWorkspaceId}/search?q=${encodeURIComponent(debouncedQuery)}`,
+        { signal },
       );
       if (!res.ok) {
         return null;
@@ -285,8 +286,16 @@ export function CommandPalette({
                 New Contact
               </Command.Item>
               <Command.Item
-                value="new create activity task call note meeting"
-                onSelect={() => navigate("/activities?new=1")}
+                value="new create task todo follow up"
+                onSelect={() => navigate("/activities?new=task")}
+                className={ITEM_CLASS}
+              >
+                <Plus className="h-4 w-4 text-text-muted" aria-hidden="true" />
+                New Task
+              </Command.Item>
+              <Command.Item
+                value="new create activity call note meeting email"
+                onSelect={() => navigate("/activities?new=activity")}
                 className={ITEM_CLASS}
               >
                 <Plus className="h-4 w-4 text-text-muted" aria-hidden="true" />

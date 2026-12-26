@@ -98,29 +98,37 @@ export function FinancialSyncTab({
     queryKey: ["fintech-company-summary", tenantId, companyId],
     enabled: Boolean(tenantId && companyId),
     retry: false,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const res = await fetchJson<SummariesResponse>(
         `/api/workspaces/${tenantId}/integrations/fintech/summaries?companyId=${encodeURIComponent(companyId)}`,
+        { signal },
       );
       return res.data;
     },
   });
 
-  // Non-optimistic retry: strictly preserves exact original eventId / Idempotency-Key.
+  // Non-optimistic retry: sends canonical { deliveryId } matching retry/route.ts.
   const retryMutation = useMutation({
     mutationFn: async (failure: SyncFailureInfo) => {
       setRetryError(null);
+      if (!failure.deliveryId) {
+        throw new Error(
+          "Cannot retry this sync event: missing deliveryId on failure record.",
+        );
+      }
+      const headers: Record<string, string> = {
+        "Content-Type": "application/json",
+      };
+      if (failure.idempotencyKey) {
+        headers["Idempotency-Key"] = failure.idempotencyKey;
+      }
       await fetchJson(
         `/api/workspaces/${tenantId}/integrations/fintech/retry`,
         {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "Idempotency-Key": failure.idempotencyKey,
-          },
+          headers,
           body: JSON.stringify({
-            eventId: failure.eventId,
-            idempotencyKey: failure.idempotencyKey,
+            deliveryId: failure.deliveryId,
           }),
         },
       );
@@ -143,6 +151,31 @@ export function FinancialSyncTab({
       <div className="space-y-3" aria-busy="true">
         <div className="h-16 animate-pulse rounded-lg bg-muted" />
         <div className="h-24 animate-pulse rounded-lg bg-muted" />
+      </div>
+    );
+  }
+
+  if (summaryQuery.isError) {
+    return (
+      <div
+        role="alert"
+        className="space-y-2.5 rounded-lg border border-danger-text/25 bg-danger-bg p-4 text-xs text-danger-text"
+      >
+        <p className="font-medium">Unable to load Fintech sync summary</p>
+        <p className="opacity-90">
+          {summaryQuery.error instanceof Error
+            ? summaryQuery.error.message
+            : "An unexpected error occurred while contacting the sync endpoint."}
+        </p>
+        <button
+          type="button"
+          onClick={() => {
+            void summaryQuery.refetch();
+          }}
+          className="aa-press inline-flex h-7 cursor-pointer items-center rounded-md border border-danger-text/30 bg-surface px-2.5 text-[11px] font-medium text-danger-text hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+        >
+          Retry
+        </button>
       </div>
     );
   }

@@ -20,7 +20,7 @@ export const SheetContent = forwardRef<
   SheetContentProps
 >(({ className, children, side = "right", hideClose = false, ...props }, ref) => (
   <DialogPrimitive.Portal>
-    <DialogPrimitive.Overlay className="aa-overlay fixed inset-0 z-50 bg-overlay-backdrop backdrop-blur-[1px]" />
+    <DialogPrimitive.Overlay className="aa-overlay fixed inset-0 z-50 bg-overlay-backdrop" />
     <DialogPrimitive.Content
       ref={ref}
       data-side={side}

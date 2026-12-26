@@ -114,6 +114,12 @@ export function AppShell({
       <QueryClientProvider client={queryClient}>
         <ToastProvider>
           <div className="flex min-h-screen w-full overflow-x-clip bg-canvas text-text-primary">
+            <a
+              href="#main-content"
+              className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-accent-primary focus:px-3 focus:py-2 focus:text-xs focus:font-semibold focus:text-accent-foreground focus:shadow-md focus:outline-none focus:ring-2 focus:ring-focus-ring"
+            >
+              Skip to main content
+            </a>
             <SidebarRail
               workspaces={workspaces}
               activeWorkspace={activeWorkspace}
@@ -126,7 +132,7 @@ export function AppShell({
 
             <div
               className={cn(
-                "flex min-w-0 flex-1 flex-col transition-[padding-left] duration-200",
+                "flex min-w-0 flex-1 flex-col",
                 collapsed ? "md:pl-16" : "md:pl-[240px]",
               )}
             >
@@ -142,7 +148,11 @@ export function AppShell({
                 switchingWorkspaceId={switchingWorkspaceId}
               />
 
-              <main className="flex-1 min-w-0 bg-canvas p-4 md:p-6">
+              <main
+                id="main-content"
+                tabIndex={-1}
+                className="flex-1 min-w-0 bg-canvas p-4 focus:outline-none md:p-6"
+              >
                 {children}
               </main>
             </div>

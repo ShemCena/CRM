@@ -63,6 +63,7 @@ type InboxTab =
   | "overdue"
   | "high_priority"
   | "unassigned"
+  | "snoozed"
   | "completed";
 
 type FilterTab = InboxTab | "activities";
@@ -145,6 +146,7 @@ const INBOX_TABS: readonly { key: InboxTab; label: string }[] = [
   { key: "overdue", label: "Overdue" },
   { key: "high_priority", label: "High Priority" },
   { key: "unassigned", label: "Unassigned" },
+  { key: "snoozed", label: "Snoozed" },
   { key: "completed", label: "Completed" },
 ];
 
@@ -321,6 +323,7 @@ function TaskDrawerEditor({
   canDelete,
   onToggleComplete,
   onSnooze3d,
+  onUnsnooze,
   isToggling,
   isSnoozing,
   onMutated,
@@ -333,6 +336,7 @@ function TaskDrawerEditor({
   canDelete: boolean;
   onToggleComplete: (task: TaskDto) => void;
   onSnooze3d: (task: TaskDto) => void;
+  onUnsnooze: (task: TaskDto) => void;
   isToggling: boolean;
   isSnoozing: boolean;
   onMutated: () => void;
@@ -492,16 +496,29 @@ function TaskDrawerEditor({
             )}
           </Button>
           {task.status === "open" ? (
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              disabled={isToggling || isSnoozing}
-              onClick={() => onSnooze3d(task)}
-            >
-              <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-              {isSnoozing ? "Snoozing..." : "Snooze 3d"}
-            </Button>
+            isTaskSnoozed(task) ? (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                disabled={isToggling || isSnoozing}
+                onClick={() => onUnsnooze(task)}
+              >
+                <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                {isSnoozing ? "Unsnoozing..." : "Unsnooze"}
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                disabled={isToggling || isSnoozing}
+                onClick={() => onSnooze3d(task)}
+              >
+                <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                {isSnoozing ? "Snoozing..." : "Snooze 3d"}
+              </Button>
+            )
           ) : null}
         </div>
       ) : null}
@@ -1037,15 +1054,24 @@ function ActivitiesPageContent() {
             ? "high_priority"
             : filterParam === "unassigned"
               ? "unassigned"
-              : filterParam === "completed"
-                ? "completed"
-                : "my_attention";
+              : filterParam === "snoozed"
+                ? "snoozed"
+                : filterParam === "completed"
+                  ? "completed"
+                  : "my_attention";
 
   const isActivityLogView = activeFilter === "activities";
   const lastInboxTabRef = "my_attention" as const;
 
-  const createTaskOpen = newParam === "1";
-  const [logActivityOpen, setLogActivityOpen] = useState(false);
+  const createTaskOpen = newParam === "1" || newParam === "task";
+  const [logActivityOpenState, setLogActivityOpenState] = useState(false);
+  const logActivityOpen = logActivityOpenState || newParam === "activity";
+  const setLogActivityOpen = (open: boolean) => {
+    setLogActivityOpenState(open);
+    if (!open && newParam === "activity") {
+      void setNewParam(null);
+    }
+  };
 
   // Create Task state
   const [taskTitle, setTaskTitle] = useState("");
@@ -1279,6 +1305,12 @@ function ActivitiesPageContent() {
     if (activeFilter === "completed") {
       return { tasks: rawTasks, snoozedHiddenCount: 0 };
     }
+    if (activeFilter === "snoozed") {
+      return {
+        tasks: rawTasks.filter((task) => isTaskSnoozed(task)),
+        snoozedHiddenCount: 0,
+      };
+    }
 
     const filterMatch = (task: TaskDto): boolean => {
       if (activeFilter === "overdue") return true;
@@ -1508,6 +1540,36 @@ function ActivitiesPageContent() {
     },
   });
 
+  const unsnoozeTaskMutation = useMutation({
+    mutationFn: async (task: TaskDto) => {
+      await fetchJson<ApiSuccess<TaskDto>>(
+        `/api/workspaces/${tenantId}/tasks/${task.id}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ snoozedUntil: null }),
+        },
+      );
+      return task;
+    },
+    onSuccess: (task) => {
+      invalidateTaskViews();
+      toast({
+        title: "Task unsnoozed",
+        description: task.title,
+        variant: "success",
+      });
+    },
+    onError: (err) => {
+      toast({
+        title: "Could not unsnooze task",
+        description:
+          err instanceof Error ? err.message : "Unexpected error.",
+        variant: "error",
+      });
+    },
+  });
+
   const createTaskMutation = useMutation({
     mutationFn: (payload: Record<string, unknown>) =>
       fetchJson<ApiSuccess<TaskDto>>(`/api/workspaces/${tenantId}/tasks`, {
@@ -1702,28 +1764,57 @@ function ActivitiesPageContent() {
                 <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
                 Complete
               </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                disabled={
-                  toggleTaskMutation.isPending || snoozeTaskMutation.isPending
-                }
-                onClick={(event) => {
-                  event.stopPropagation();
-                  snoozeTaskMutation.mutate(row.original);
-                }}
-                className="h-7 px-2 text-[11px]"
-              >
-                <Clock className="h-3 w-3" aria-hidden="true" />
-                Snooze 3d
-              </Button>
+              {isTaskSnoozed(row.original) ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  disabled={
+                    toggleTaskMutation.isPending ||
+                    snoozeTaskMutation.isPending ||
+                    unsnoozeTaskMutation.isPending
+                  }
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    unsnoozeTaskMutation.mutate(row.original);
+                  }}
+                  className="h-7 px-2 text-[11px]"
+                >
+                  <Clock className="h-3 w-3" aria-hidden="true" />
+                  Unsnooze
+                </Button>
+              ) : (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  disabled={
+                    toggleTaskMutation.isPending ||
+                    snoozeTaskMutation.isPending ||
+                    unsnoozeTaskMutation.isPending
+                  }
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    snoozeTaskMutation.mutate(row.original);
+                  }}
+                  className="h-7 px-2 text-[11px]"
+                >
+                  <Clock className="h-3 w-3" aria-hidden="true" />
+                  Snooze 3d
+                </Button>
+              )}
             </div>
           );
         },
       },
     ],
-    [canWrite, entityLookup, toggleTaskMutation, snoozeTaskMutation],
+    [
+      canWrite,
+      entityLookup,
+      toggleTaskMutation,
+      snoozeTaskMutation,
+      unsnoozeTaskMutation,
+    ],
   );
 
   const activityColumns = useMemo<ColumnDef<ActivityDto, unknown>[]>(
@@ -2393,6 +2484,7 @@ function ActivitiesPageContent() {
             isSnoozing={snoozeTaskMutation.isPending}
             onToggleComplete={(t) => toggleTaskMutation.mutate(t)}
             onSnooze3d={(t) => snoozeTaskMutation.mutate(t)}
+            onUnsnooze={(t) => unsnoozeTaskMutation.mutate(t)}
             onMutated={() => {
               invalidateTaskViews();
               void queryClient.invalidateQueries({

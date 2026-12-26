@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { CORRELATION_ID_HEADER, getCorrelationId } from "@/lib/correlation";
+import { assertValidMutationRequest } from "@/lib/csrf";
 import { badRequest, handleRouteError } from "@/lib/errors";
 import { extractRequestAuditMeta } from "@/modules/audit/service";
 import {
@@ -49,6 +50,7 @@ export async function POST(
 ): Promise<NextResponse> {
   const correlationId = getCorrelationId(req);
   try {
+    assertValidMutationRequest(req);
     const { tenantId } = await ctx.params;
     const actor = await requireTenantAccess(req, tenantId);
     requirePermission(actor, "crm:write");

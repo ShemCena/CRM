@@ -23,6 +23,7 @@ import {
   type ThemePreference,
   type WorkspaceRole,
 } from "@/db/schema/enums";
+import { hasPermission } from "@/modules/auth-rbac/permissions";
 
 interface WorkspaceSummaryDto {
   id: string;
@@ -38,6 +39,8 @@ interface WorkspaceSummaryDto {
 interface AuditLogDto {
   id: string;
   actorUserId: string | null;
+  actorName?: string | null;
+  actorEmail?: string | null;
   actorRole: WorkspaceRole | null;
   actorTeamId: string | null;
   action: AuditAction;
@@ -161,8 +164,9 @@ function AccessDeniedState({
       </h2>
       <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-text-secondary">
         Audit logs contain security-sensitive workspace events and require{" "}
-        <strong className="text-text-primary">OWNER</strong> or{" "}
-        <strong className="text-text-primary">ADMIN</strong> privileges
+        <strong className="text-text-primary">OWNER</strong>,{" "}
+        <strong className="text-text-primary">ADMIN</strong>, or{" "}
+        <strong className="text-text-primary">FINANCE</strong> privileges
         {role ? (
           <>
             {" "}
@@ -235,8 +239,9 @@ function AuditLogContent() {
     workspaces.find((ws) => ws.id === activeTenantId) ?? workspaces[0] ?? null;
 
   const tenantId = activeWorkspace?.id ?? "";
-  const canReadAudit =
-    activeWorkspace?.role === "OWNER" || activeWorkspace?.role === "ADMIN";
+  const canReadAudit = activeWorkspace
+    ? hasPermission(activeWorkspace.role, "audit:read")
+    : false;
 
   const fromIso = fromFilter ? toIsoBoundary(fromFilter, false) : null;
   const toIso = toFilter ? toIsoBoundary(toFilter, true) : null;
@@ -334,6 +339,11 @@ function AuditLogContent() {
         header: "Actor",
         cell: ({ row }) => (
           <div className="min-w-0">
+            {row.original.actorName || row.original.actorEmail ? (
+              <div className="truncate text-xs font-medium text-text-primary">
+                {row.original.actorName ?? row.original.actorEmail}
+              </div>
+            ) : null}
             {row.original.actorRole ? (
               <Badge variant="neutral">{row.original.actorRole}</Badge>
             ) : (

@@ -63,7 +63,8 @@ function taskScopeWhere(actor: RecordActor): SQL {
 export interface ListTasksParams {
   limit: number;
   cursor?: { timestamp: Date; id: string };
-  status?: TaskStatus;
+  status?: TaskStatus | "snoozed";
+  includeSnoozed?: boolean;
   overdueOnly: boolean;
   now: Date;
   priority?: TaskPriority;
@@ -85,6 +86,10 @@ export async function listTasks(
     conditions.push(eq(tasks.status, "open"));
     conditions.push(isNotNull(tasks.dueAt));
     conditions.push(lt(tasks.dueAt, params.now));
+  } else if (params.status === "snoozed") {
+    conditions.push(eq(tasks.status, "open"));
+    conditions.push(isNotNull(tasks.snoozedUntil));
+    conditions.push(gt(tasks.snoozedUntil, params.now));
   } else if (params.status) {
     conditions.push(eq(tasks.status, params.status));
   }

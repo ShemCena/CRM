@@ -65,6 +65,21 @@ function isAllowedProductionAuthUrl(value: string): boolean {
   }
 }
 
+function isValidWebhookSigningKek(value: string): boolean {
+  const trimmed = value.trim();
+  if (/^[0-9a-fA-F]{64}$/.test(trimmed)) {
+    return true;
+  }
+  try {
+    const normalized = trimmed.replace(/-/g, "+").replace(/_/g, "/");
+    const padLen = (4 - (normalized.length % 4)) % 4;
+    const binary = atob(normalized + "=".repeat(padLen));
+    return binary.length === 32;
+  } catch {
+    return false;
+  }
+}
+
 const optionalNonEmpty = <T extends z.ZodType>(schema: T) =>
   z.preprocess((value) => (value === "" ? undefined : value), schema.optional());
 
@@ -110,6 +125,14 @@ export const envSchema = z
     AUDIT_IP_SALT: z
       .string()
       .min(16, "AUDIT_IP_SALT must be at least 16 characters"),
+    WEBHOOK_SIGNING_KEK: optionalNonEmpty(
+      z
+        .string()
+        .refine(
+          isValidWebhookSigningKek,
+          "WEBHOOK_SIGNING_KEK must be 32 bytes encoded as 64-char hex or base64/base64url",
+        ),
+    ),
     SEED_OWNER_EMAIL: optionalNonEmpty(z.email()),
     SEED_OWNER_PASSWORD: optionalNonEmpty(z.string().min(12)),
   })

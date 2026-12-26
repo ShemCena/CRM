@@ -1355,7 +1355,25 @@ function ContactsPageContent() {
               ) : null}
             </div>
             <div className="truncate text-[11px] text-text-muted">
-              {row.original.email ?? row.original.phone ?? "No contact info"}
+              {row.original.email ? (
+                <a
+                  href={`mailto:${row.original.email}`}
+                  onClick={(event) => event.stopPropagation()}
+                  className="hover:text-accent-text hover:underline"
+                >
+                  {row.original.email}
+                </a>
+              ) : row.original.phone ? (
+                <a
+                  href={`tel:${row.original.phone}`}
+                  onClick={(event) => event.stopPropagation()}
+                  className="hover:text-accent-text hover:underline"
+                >
+                  {row.original.phone}
+                </a>
+              ) : (
+                "No contact info"
+              )}
             </div>
           </div>
         ),

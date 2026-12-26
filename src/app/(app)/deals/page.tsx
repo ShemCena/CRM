@@ -19,6 +19,7 @@ import {
   Table2,
   Trash2,
 } from "lucide-react";
+import Link from "next/link";
 import { parseAsBoolean, parseAsString, useQueryState } from "nuqs";
 import {
   Suspense,
@@ -28,6 +29,7 @@ import {
   type DragEvent,
   type FormEvent,
 } from "react";
+import { ActivityTimeline } from "@/components/crm/activity-timeline";
 import {
   PaginationBar,
   useCursorPagination,
@@ -272,6 +274,107 @@ interface DealDrawerEditorProps {
   onDeleted: () => void;
 }
 
+interface LinkedContactItem {
+  id: string;
+  firstName: string;
+  lastName: string;
+  email: string | null;
+  phone: string | null;
+  jobTitle: string | null;
+}
+
+function DealLinkedContacts({
+  tenantId,
+  companyId,
+}: {
+  tenantId: string;
+  companyId: string | null;
+}) {
+  const contactsQuery = useQuery({
+    queryKey: ["deal-linked-contacts", tenantId, companyId ?? "none"],
+    enabled: Boolean(tenantId && companyId),
+    staleTime: 60_000,
+    queryFn: async ({ signal }) => {
+      const res = await fetch(
+        `/api/workspaces/${tenantId}/contacts?companyId=${encodeURIComponent(companyId ?? "")}&limit=10`,
+        { signal },
+      );
+      if (!res.ok) return [] as LinkedContactItem[];
+      const json = (await res.json()) as {
+        data?: { items?: LinkedContactItem[] };
+      };
+      return json.data?.items ?? [];
+    },
+  });
+
+  if (!companyId) return null;
+
+  const contacts = contactsQuery.data ?? [];
+
+  return (
+    <section
+      aria-label="Linked contacts"
+      className="space-y-2.5 border-t border-border-subtle pt-4"
+    >
+      <h3 className="text-[10px] font-semibold uppercase tracking-[0.06em] text-text-muted">
+        Linked Contacts
+      </h3>
+      {contactsQuery.isLoading ? (
+        <div className="h-10 animate-pulse rounded-lg bg-muted" />
+      ) : contacts.length === 0 ? (
+        <p className="text-xs text-text-muted">
+          No contacts linked to this company yet.
+        </p>
+      ) : (
+        <ul className="space-y-1.5">
+          {contacts.map((contact) => {
+            const name =
+              `${contact.firstName} ${contact.lastName}`.trim() || "Unnamed";
+            return (
+              <li
+                key={contact.id}
+                className="flex items-center justify-between gap-2 rounded-lg border border-border-subtle bg-surface px-3 py-2 text-xs"
+              >
+                <div className="min-w-0">
+                  <Link
+                    href={`/contacts?id=${encodeURIComponent(contact.id)}`}
+                    className="block truncate font-medium text-accent-text hover:underline"
+                  >
+                    {name}
+                  </Link>
+                  {contact.jobTitle ? (
+                    <span className="block truncate text-[11px] text-text-muted">
+                      {contact.jobTitle}
+                    </span>
+                  ) : null}
+                </div>
+                <div className="flex shrink-0 items-center gap-2 text-[11px]">
+                  {contact.email ? (
+                    <a
+                      href={`mailto:${contact.email}`}
+                      className="text-text-secondary hover:text-accent-text hover:underline"
+                    >
+                      Email
+                    </a>
+                  ) : null}
+                  {contact.phone ? (
+                    <a
+                      href={`tel:${contact.phone}`}
+                      className="text-text-secondary hover:text-accent-text hover:underline"
+                    >
+                      Call
+                    </a>
+                  ) : null}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 function DealDrawerEditor({
   tenantId,
   deal,
@@ -510,7 +613,16 @@ function DealDrawerEditor({
         <div>
           <dt className="text-[11px] font-medium text-text-muted">Company</dt>
           <dd className="mt-0.5 truncate text-text-primary">
-            {deal.companyName ?? "Unlinked"}
+            {deal.companyId && deal.companyName ? (
+              <Link
+                href={`/companies?id=${encodeURIComponent(deal.companyId)}`}
+                className="font-medium text-accent-text hover:underline"
+              >
+                {deal.companyName}
+              </Link>
+            ) : (
+              (deal.companyName ?? "Unlinked")
+            )}
           </dd>
         </div>
         <div>
@@ -781,6 +893,15 @@ function DealDrawerEditor({
           )}
         </div>
       ) : null}
+
+      <DealLinkedContacts tenantId={tenantId} companyId={deal.companyId} />
+
+      <ActivityTimeline
+        tenantId={tenantId}
+        parentType="dealId"
+        parentId={deal.id}
+        canWrite={canWrite}
+      />
     </div>
   );
 }

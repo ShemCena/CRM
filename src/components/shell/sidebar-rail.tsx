@@ -36,6 +36,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
+import { hasPermission } from "@/modules/auth-rbac/permissions";
 import type { DashboardDto } from "@/modules/dashboard/dto";
 
 export interface ShellWorkspace {
@@ -223,11 +224,13 @@ function RailNavLinks({
   onNavigate,
   counts,
   isAdmin,
+  canReadAudit,
 }: {
   collapsed: boolean;
   onNavigate?: () => void;
   counts: Record<CountKey, number | null>;
   isAdmin: boolean;
+  canReadAudit: boolean;
 }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -238,7 +241,11 @@ function RailNavLinks({
     }
     return {
       ...section,
-      items: section.items.filter((item) => item.href === "/settings"),
+      items: section.items.filter(
+        (item) =>
+          item.href === "/settings" ||
+          (canReadAudit && item.href === "/settings/audit"),
+      ),
     };
   });
 
@@ -470,6 +477,11 @@ function RailContent({
             activeWorkspace?.role === "OWNER" ||
             activeWorkspace?.role === "ADMIN"
           }
+          canReadAudit={
+            activeWorkspace
+              ? hasPermission(activeWorkspace.role, "audit:read")
+              : false
+          }
         />
       </Suspense>
 
@@ -502,7 +514,7 @@ export function SidebarRail({
       <aside
         data-testid="sidebar-rail"
         className={cn(
-          "fixed inset-y-0 left-0 z-30 hidden h-dvh shrink-0 flex-col overflow-hidden border-r border-border-subtle bg-muted transition-[width] duration-200 md:flex",
+          "fixed inset-y-0 left-0 z-30 hidden h-dvh shrink-0 flex-col overflow-hidden border-r border-border-subtle bg-muted md:flex",
           collapsed ? "w-16" : "w-[240px]",
         )}
       >

@@ -198,7 +198,7 @@ export function TopBar({
   return (
     <header
       data-testid="top-bar"
-      className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-border-subtle bg-surface/95 px-3 backdrop-blur-sm md:px-5"
+      className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-border-subtle bg-surface px-3 md:px-5"
     >
       {/* Left: mobile menu / rail toggle + crisp breadcrumb */}
       <div className="flex min-w-0 items-center gap-2">

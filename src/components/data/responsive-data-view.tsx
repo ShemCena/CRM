@@ -61,8 +61,11 @@ export function ResponsiveDataView<TData>({
   tableTestId = "data-table",
   cardStackTestId = "data-card-stack",
 }: ResponsiveDataViewProps<TData>) {
+  // TanStack Table v8 returns non-memoizable helper functions; safe to skip React Compiler memoization here.
+  "use no memo";
   const scrollRef = useRef<HTMLDivElement | null>(null);
 
+  // eslint-disable-next-line react-hooks/incompatible-library
   const table = useReactTable({
     data,
     columns,

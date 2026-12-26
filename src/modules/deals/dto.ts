@@ -148,7 +148,7 @@ export const moveDealSchema = z.strictObject({
 
 export const listDealsQuerySchema = z.strictObject({
   cursor: z.string().min(1).max(256).optional(),
-  limit: z.coerce.number().int().min(1).max(100).default(25),
+  limit: z.coerce.number().int().min(1).max(250).default(25),
   pipelineId: z.uuid().optional(),
   stageId: z.uuid().optional(),
   status: z.enum(dealStatusValues).optional(),

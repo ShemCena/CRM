@@ -670,13 +670,31 @@ function ConvertLeadDialog({
                   <div>
                     <dt className="text-[11px] text-text-muted">Email</dt>
                     <dd className="mt-0.5 text-text-primary">
-                      {lead.email ?? "—"}
+                      {lead.email ? (
+                        <a
+                          href={`mailto:${lead.email}`}
+                          className="text-accent-text hover:underline"
+                        >
+                          {lead.email}
+                        </a>
+                      ) : (
+                        "—"
+                      )}
                     </dd>
                   </div>
                   <div>
                     <dt className="text-[11px] text-text-muted">Phone</dt>
                     <dd className="mt-0.5 text-text-primary">
-                      {lead.phone ?? "—"}
+                      {lead.phone ? (
+                        <a
+                          href={`tel:${lead.phone}`}
+                          className="text-accent-text hover:underline"
+                        >
+                          {lead.phone}
+                        </a>
+                      ) : (
+                        "—"
+                      )}
                     </dd>
                   </div>
                   <div>
@@ -2619,7 +2637,17 @@ function LeadsPageContent() {
               ) : null}
             </div>
             <div className="truncate text-[11px] text-text-muted">
-              {row.original.email ?? row.original.companyName ?? "No email"}
+              {row.original.email ? (
+                <a
+                  href={`mailto:${row.original.email}`}
+                  onClick={(event) => event.stopPropagation()}
+                  className="hover:text-accent-text hover:underline"
+                >
+                  {row.original.email}
+                </a>
+              ) : (
+                row.original.companyName ?? "No email"
+              )}
             </div>
           </div>
         ),
